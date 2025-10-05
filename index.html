@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tic-Tac-Toe (Colored Interface)</title>
+  <style>
+    :root{
+      --bg-light:#f2f2f2;
+      --game-grad1:#43cea2;
+      --game-grad2:#185a9d;
+      --accent:#ff6b6b;
+      --win:#34d399;
+      --cell-size:92px;
+    }
+
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%;}
+    body{
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;
+      background:var(--bg-light);
+      display:flex;align-items:center;justify-content:center;
+      padding:20px;
+    }
+
+    .app{
+      width:100%;
+      max-width:520px;
+      background:linear-gradient(135deg,var(--game-grad1),var(--game-grad2));
+      border-radius:16px;
+      box-shadow:0 10px 30px rgba(0,0,0,0.15);
+      padding:18px;
+      color:#fff;
+    }
+
+    header{
+      display:flex;align-items:center;justify-content:space-between;
+      gap:12px;margin-bottom:12px;
+    }
+    h1{font-size:18px;margin:0}
+    .subtitle{font-size:13px;color:#e0e0e0}
+
+    .status{
+      display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px;
+    }
+
+    .board-wrap{display:flex;justify-content:center}
+    .board{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:8px;
+      width:calc(var(--cell-size) * 3 + 16px);
+      max-width:calc(100% - 40px);
+    }
+
+    .cell{
+      background:#fff;
+      aspect-ratio:1/1;
+      display:flex;align-items:center;justify-content:center;
+      font-size:38px;font-weight:700;color:#222;border-radius:10px;
+      user-select:none;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,0.1);
+      transition:transform .12s ease;
+    }
+    .cell:active{transform:scale(.97)}
+
+    .controls{display:flex;gap:8px;justify-content:center;margin-top:14px}
+    button{padding:8px 12px;border-radius:10px;border:0;font-weight:700;background:#fff;color:#222;cursor:pointer}
+
+    /* Result screen */
+    .result-screen{
+      position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+      background:rgba(0,0,0,0.4);color:#fff;
+      flex-direction:column;z-index:100;visibility:hidden;opacity:0;transition:opacity .3s ease;
+    }
+    .result-screen.show{visibility:visible;opacity:1}
+    .result-screen h2{font-size:36px;margin:0 0 10px}
+    .result-screen p{font-size:18px;margin:0 0 20px}
+    .result-screen button{background:#fff;color:#222;padding:10px 20px;font-size:16px}
+
+    .cell.win{background:#e0ffe0;outline:4px solid rgba(0,255,0,0.2)}
+
+    @media (max-width:420px){:root{--cell-size:86px}h1{font-size:16px}}
+    @media (max-width:360px){:root{--cell-size:72px}.cell{font-size:32px}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>Tic-Tac-Toe</h1>
+        <div class="subtitle">Tap to play</div>
+      </div>
+      <div class="status" id="status">Turn: <span id="turn">X</span></div>
+    </header>
+
+    <main>
+      <div class="board-wrap">
+        <div class="board" id="board"></div>
+      </div>
+      <div class="controls">
+        <button id="newBtn">New Game</button>
+      </div>
+    </main>
+  </div>
+
+  <div class="result-screen" id="resultScreen">
+    <h2 id="resultTitle"></h2>
+    <p id="resultMsg"></p>
+    <button id="restartBtn">New Game</button>
+  </div>
+
+  <script>
+    const boardEl=document.getElementById('board');
+    const turnEl=document.getElementById('turn');
+    const newBtn=document.getElementById('newBtn');
+    const resultScreen=document.getElementById('resultScreen');
+    const resultTitle=document.getElementById('resultTitle');
+    const resultMsg=document.getElementById('resultMsg');
+    const restartBtn=document.getElementById('restartBtn');
+
+    let board=Array(9).fill('');
+    let current='X';
+    let running=true;
+
+    const wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+    function render(){
+      boardEl.innerHTML='';
+      board.forEach((v,i)=>{
+        const cell=document.createElement('div');
+        cell.className='cell';
+        cell.textContent=v;
+        cell.addEventListener('click',()=>handleClick(i));
+        boardEl.appendChild(cell);
+      });
+      turnEl.textContent=current;
+    }
+
+    function handleClick(i){
+      if(!running||board[i])return;
+      board[i]=current;
+      checkGame();
+      if(running){current=current==='X'?'O':'X';}
+      render();
+    }
+
+    function checkGame(){
+      for(const [a,b,c] of wins){
+        if(board[a]&&board[a]===board[b]&&board[a]===board[c]){
+          document.querySelectorAll('.cell')[a].classList.add('win');
+          document.querySelectorAll('.cell')[b].classList.add('win');
+          document.querySelectorAll('.cell')[c].classList.add('win');
+          showResult(board[a]+" Wins!");
+          running=false;
+          return;
+        }
+      }
+      if(board.every(v=>v)){showResult("It's a Draw!");running=false;}
+    }
+
+    function showResult(msg){
+      resultTitle.textContent=msg.includes('Draw')?'Draw!':'Winner!';
+      resultMsg.textContent=msg;
+      resultScreen.classList.add('show');
+    }
+
+    function reset(){
+      board=Array(9).fill('');
+      current='X';
+      running=true;
+      resultScreen.classList.remove('show');
+      render();
+    }
+
+    newBtn.addEventListener('click',reset);
+    restartBtn.addEventListener('click',reset);
+    render();
+  </script>
+</body>
+</html>
